@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Coven: After-burn — a game of Arcana</title>
+  <link rel="icon" type="image/png" href="assets/gameicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=IM+Fell+English:ital@0;1&family=Special+Elite&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- ── The collage backdrop: the reference image itself ─────────────── -->
+  <div id="collage" aria-hidden="true">
+    <img id="bgImage" src="assets/bg.jpg" alt="">
+    <div id="vignette"></div>
+  </div>
+
+  <canvas id="dust"></canvas>
+
+  <!-- ── Home ─────────────────────────────────────────────────────────── -->
+  <div id="menuBg" aria-hidden="true"></div>
+
+  <section id="screen-home" class="screen">
+    <div id="menuSplash">
+      <h1 id="menuTitle">Coven: After‑burn</h1>
+      <p id="menuSub">a game of Arcana — escape fate before the deck runs out</p>
+      <button id="playBtn" class="btn gold big">Play</button>
+    </div>
+    <img id="menuCat" src="assets/menu/pixelcat.png" alt="" aria-hidden="true">
+    <img id="menuBook" src="assets/menu/book.gif" alt="" aria-hidden="true">
+
+    <div class="home-card parchment torn hidden" id="homePanel">
+      <h1 class="title">Coven: After‑burn</h1>
+      <p class="tagline">Someone is trying to escape fate before the deck runs out.</p>
+      <div class="ornament">✦ ─────── 🕯️ ─────── ✦</div>
+      <label class="field">
+        <span>Your name</span>
+        <input id="nameInput" maxlength="18" placeholder="e.g. Morwenna" autocomplete="off">
+      </label>
+      <button id="createBtn" class="btn gold">Light a new circle</button>
+      <div class="join-row">
+        <input id="codeInput" maxlength="12" placeholder="ARCANA-0000" autocomplete="off">
+        <button id="joinBtn" class="btn">Join a circle</button>
+      </div>
+      <p id="homeError" class="error"></p>
+      <button id="rolesBtn" class="btn small" type="button">📖 the roles</button>
+      <details class="rules">
+        <summary>How to play (2 minutes)</summary>
+        <div class="rules-body">
+          <p><b>Your turn:</b> play ONE card that matches the discard pile's <b>suit or number</b>
+          (like Uno/Crazy Eights) — or draw from the deck. The King of Wands is wild.</p>
+          <p><b>Winning needs BOTH:</b> ① complete your secret role's <b>objective</b>, and
+          ② <b>empty your hand</b>. One without the other is nothing — an empty hand with an
+          unfulfilled purpose just means you start drawing again.</p>
+          <p><b>❤ Fate (5):</b> your safety. Hexes, curses, and voting cost Fate. You never die
+          from it — but every lost point makes each draw pull <b>extra cards</b> (+1 each,
+          up to +5 at 0 Fate). Wounded witches drown in their own hands.</p>
+          <p><b>🌑 Corruption:</b> unplayable clot-cards that jam your hand and block winning.
+          Only cleansing removes them — Cups cards like the Herbal Remedy, Communion, or the
+          King of Cups. <b>☠ Three curses</b> still eliminate you entirely.</p>
+          <p><b>🌌 Major Arcana</b> are rare event cards drawn from the deck — the game pauses
+          and explains each one as it happens.</p>
+          <p><b>⚖ The Revelation Ritual</b> (every 3rd round): vote for who you suspect.
+          Voting costs 1 Fate. The most-suspected player leaks an <b>omen</b>; three marks
+          tears their mask off. Unmasking the <b>🕳️ Hollow</b> — the parasite seeding all that
+          corruption — transforms it into the penitent <b>🕊️ Redeemable</b>.</p>
+          <p><b>⭐ Starfall</b> is the endgame: when the deck runs low the stars fall, the deck
+          burns away every round, turns shorten, and magic hits harder. If the deck dies before
+          anyone escapes, only the fulfilled inherit the dark.</p>
+        </div>
+      </details>
+    </div>
+  </section>
+
+  <!-- ── Lobby ────────────────────────────────────────────────────────── -->
+  <section id="screen-lobby" class="screen hidden">
+    <div class="home-card parchment torn">
+      <h2 class="subtitle">The circle gathers</h2>
+      <p id="lobbyCount" class="lobby-count">Players: 1 / 6</p>
+      <p class="code-line">Whisper this code: <b id="lobbyCode" class="code"></b></p>
+      <p class="code-line join-link-row">
+        <input id="joinLink" readonly title="share this link — friends open it and land in your circle">
+        <button id="copyLinkBtn" class="btn small">copy link</button>
+      </p>
+      <ul id="lobbyPlayers" class="lobby-list"></ul>
+      <div id="hostControls" class="host-controls hidden">
+        <button id="addBotBtn" class="btn">+ Invite a spirit</button>
+        <button id="removeBotBtn" class="btn">− Dismiss a spirit</button>
+        <button id="startBtn" class="btn gold">Begin the rite</button>
+        <p class="hint">Empty seats are filled with spirits (bots) when the rite begins. 4–6 souls.</p>
+      </div>
+      <p id="lobbyHint" class="hint"></p>
+    </div>
+  </section>
+
+  <!-- ── Game ─────────────────────────────────────────────────────────── -->
+  <section id="screen-game" class="screen hidden">
+    <div id="banners">
+      <div id="voteBanner" class="banner vote-banner hidden">
+        <span id="voteText">⚖️ Who is the Hollow? Click a player to accuse.</span>
+        <span id="voteTimer" class="vote-timer"></span>
+        <button id="abstainBtn" class="btn small">Abstain</button>
+      </div>
+      <div id="starfallBanner" class="banner starfall-banner hidden">⭐ The stars are falling — the ritual nears its end ⭐</div>
+    </div>
+
+    <div id="table2">
+      <div id="decorLayer" aria-hidden="true"></div>
+      <div id="opponents"></div>
+      <div id="turnHint"></div>
+
+      <div id="centerTable">
+        <div id="deckPile" title="The deck — click it to draw on your turn">
+          <div class="tarot back deckstack"><span id="deckCount"></span></div>
+          <div class="pile-label">deck</div>
+        </div>
+        <div id="discardPile">
+          <div id="discardCard"></div>
+          <div class="pile-label" id="followLabel">follow suit or number</div>
+        </div>
+      </div>
+      <div id="recentRow" title="what just fell"></div>
+
+      <div id="tableScrap">
+        <span id="roundInfo"></span>
+        <span id="dirInfo"></span>
+        <span id="starInfo" title="The Star Meter — every world event feeds it. Full = STARFALL."></span>
+        <span id="timerInfo"></span>
+        <button id="legendBtn" title="What do the symbols mean?">?</button>
+        <button id="rolesBtn2" title="The role manual">📖</button>
+      </div>
+
+      <div id="eventTicker"></div>
+      <div id="noticeBanner" aria-live="polite"></div>
+      <div id="seatPopover" class="popover hidden"></div>
+    </div>
+
+    <div id="bottomBoard">
+      <div id="rolePanel" class="scrap-panel">
+        <div id="roleHeader"></div>
+        <div id="roleGoal"></div>
+        <div id="roleInfo"></div>
+        <button id="abilityBtn" class="btn small hidden"></button>
+        <div id="youChips"></div>
+      </div>
+
+      <div id="corruptRow" title="Corruption — bottles appear as the dark seeps in"></div>
+      <div id="fateRow" title="Your Fate — wounds turn the cards"></div>
+      <img id="youHands" class="you-hand" src="assets/props/hands-cupped.png" alt="">
+
+      <div id="youArea">
+        <div id="handWrap">
+          <div id="hand"></div>
+        </div>
+        <div id="handActions">
+          <button id="fanLeftBtn" class="btn small" title="select left (←)">◀</button>
+          <button id="drawBtn" class="btn">Draw</button>
+          <button id="playSelBtn" class="btn gold hidden" title="play the lifted card (Enter)">Play card</button>
+          <button id="cancelBtn" class="btn small hidden">Cancel</button>
+          <button id="confirmBurnBtn" class="btn small gold hidden">Confirm</button>
+          <button id="fanRightBtn" class="btn small" title="select right (→)">▶</button>
+        </div>
+      </div>
+
+      <div id="journal">
+        <div id="journalTitle">— the record —</div>
+        <div id="feed"></div>
+        <form id="chatForm" autocomplete="off">
+          <input id="chatInput" maxlength="240" placeholder="speak into the candlelight…">
+          <button class="btn small" type="submit">say</button>
+        </form>
+      </div>
+    </div>
+
+    <button id="soundBtn" class="sound-btn" title="mute / unmute everything">🔔</button>
+    <button id="mixerBtn" class="sound-btn mixer-btn" title="audio mixer">🎚</button>
+    <div id="audioPanel" class="hidden">
+      <label>music <input id="vol-music" type="range" min="0" max="100"></label>
+      <label>voice <input id="vol-voice" type="range" min="0" max="100"></label>
+      <label>sounds <input id="vol-sfx" type="range" min="0" max="100"></label>
+      <label>ambient <input id="vol-ambient" type="range" min="0" max="100"></label>
+    </div>
+
+    <!-- align mode ships dormant: no player-facing entry point.
+         devs: run  window.__align()  in the console to open it. -->
+    <button id="layoutBtn" class="sound-btn layout-btn hidden" aria-hidden="true">⚒</button>
+    <div id="editorBar" class="hidden">
+      <b>ALIGN MODE</b>
+      <span class="ed-hint">drag any outlined piece · scroll = resize · double-click = reset piece</span>
+      <label>bg <select id="bgFitSel">
+        <option value="fill">stretch</option>
+        <option value="cover">cover</option>
+        <option value="contain">contain</option>
+      </select></label>
+      <button id="edExport" class="btn small">export</button>
+      <button id="edImport" class="btn small">import</button>
+      <input id="edImportFile" type="file" accept="application/json" class="hidden">
+      <button id="edReset" class="btn small">reset all</button>
+      <button id="edDone" class="btn small gold">done</button>
+    </div>
+  </section>
+
+  <!-- ── Modals / overlays ────────────────────────────────────────────── -->
+  <div id="legendOverlay" class="overlay hidden">
+    <div class="modal parchment torn legend">
+      <h3>Reading the table</h3>
+      <div class="legend-grid">
+        <div><b>❤ Fate</b> — your five heart-cards. Each lost point adds +1 card to every draw you make (0 Fate = +5). Curses, hexes, and voting all cost Fate.</div>
+        <div><b>☠ Curses</b> — three and you are consumed. Each curse also saps 1 Fate.</div>
+        <div><b>🛡 Wards</b> — each blocks the next curse, hex, or blow.</div>
+        <div><b>🌑 Corruption</b> — unplayable clot-cards jamming your hand. They block victory until cleansed with Cups magic. At 3+ you feed the Hollow.</div>
+        <div><b>🌙 Nightmare</b> — your role's gift is sealed for the shown rounds.</div>
+        <div><b>🩸 Bleeding Moon</b> — every draw bleeds one extra card.</div>
+        <div><b>⚖ Marks</b> — Revelation marks. 1–2 pry out an omen and a punishment; 3 tears the mask off. Every vote you cast costs 1 Fate.</div>
+        <div><b>⭐ Starfall</b> — begins when the meter fills or the deck runs low: the endgame. The deck burns away each round and turns quicken.</div>
+        <div><b>💞 Bond</b> — the Lovers: when one draws, both draw.</div>
+        <div><b>🕯️ Remember</b> — click a player to hold them in mind. The Doorway wins if forgotten for 3 rounds.</div>
+      </div>
+      <button id="legendClose" class="btn gold">Return</button>
+    </div>
+  </div>
+
+  <div id="rolesOverlay" class="overlay hidden">
+    <div class="modal parchment torn roles-modal">
+      <h3>The Roles of the Coven</h3>
+      <p class="hint">Everyone hides one. Every objective must be completed <b>and</b> the hand emptied to win.</p>
+      <div id="rolesList" class="roles-list">loading the manual…</div>
+      <button id="rolesClose" class="btn gold">Return</button>
+    </div>
+  </div>
+
+  <div id="suitModal" class="overlay hidden">
+    <div class="modal parchment torn">
+      <h3>The King commands…</h3>
+      <div class="suit-row">
+        <button class="btn suit-btn" data-suit="cups">🍷 Cups</button>
+        <button class="btn suit-btn" data-suit="swords">🗡️ Swords</button>
+        <button class="btn suit-btn" data-suit="pentacles">🪙 Pentacles</button>
+        <button class="btn suit-btn" data-suit="wands">🔥 Wands</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="wandsModal" class="overlay hidden">
+    <div class="modal parchment torn">
+      <h3>Hurl another Wands with the Queen?</h3>
+      <div id="wandsChoices" class="suit-row"></div>
+      <button id="wandsSkip" class="btn small">Just the Queen</button>
+    </div>
+  </div>
+
+  <div id="gameOverOverlay" class="overlay hidden">
+    <div class="modal parchment torn gameover">
+      <h2 id="goHeadline"></h2>
+      <div id="goWinners"></div>
+      <h3 class="reveal-title">— every mask falls —</h3>
+      <div id="goRoles"></div>
+      <button id="goHome" class="btn gold">Leave the table</button>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+  <div id="majorFlash" aria-hidden="true"></div>
+
+  <script src="config.js"></script>
+  <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+  <script src="audio.js"></script>
+  <script src="deck-art.js"></script>
+  <script src="client.js"></script>
+</body>
+</html>
